@@ -162,9 +162,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: err.message }, { status: err.status });
     }
     console.error('script-share POST error:', err);
-    return NextResponse.json({ error: 'Failed to store script' }, {
-      status: err instanceof Error && err.message.includes('Shared Redis') ? 503 : 500,
-    });
+    const redisUnavailable = err instanceof Error && err.message.includes('Shared Redis');
+    return NextResponse.json({
+      error: redisUnavailable
+        ? 'Script sharing is unavailable. Check the production Redis configuration and try again.'
+        : 'Failed to store script. Please try again.',
+    }, { status: redisUnavailable ? 503 : 500 });
   }
 }
 
