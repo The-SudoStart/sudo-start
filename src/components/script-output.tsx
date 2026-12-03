@@ -76,21 +76,28 @@ export function ScriptOutput() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ script, os, packages: bucket.map((p) => p.name) }),
       });
+      const data = await res.json().catch(() => null) as { id?: unknown; error?: unknown } | null;
       if (!res.ok) {
         if (res.status === 429) {
           toast.error('Rate limit reached, please wait');
           throw new Error('Rate limit');
         }
-        throw new Error();
+        throw new Error(typeof data?.error === 'string' ? data.error : `Request failed (${res.status})`);
       }
-      const { id } = await res.json();
+      if (typeof data?.id !== 'string' || !/^[a-z0-9]{10}$/.test(data.id)) {
+        throw new Error('The server returned an invalid share link. Please try again.');
+      }
+      const { id } = data;
       setCurlUrl(`${window.location.origin}/api/script-share?id=${id}`);
       setActiveTab('curl');
       toast.success('Shareable URL created (expires in 24h)');
     } catch (error) {
       if ((error as Error).message !== 'Rate limit') {
-        setCurlError('Failed to generate URL. Please try again.');
-        toast.error('Connection error, please try again');
+        const message = error instanceof Error && error.message
+          ? error.message
+          : 'Could not connect to create the share link. Please try again.';
+        setCurlError(message);
+        toast.error(message);
       }
     } finally {
       setCurlLoading(false);
