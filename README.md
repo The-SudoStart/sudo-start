@@ -164,6 +164,8 @@ Curated list of 2025's best development tools across 17+ categories:
 
    In production, configure a shared [Upstash Redis REST database](https://upstash.com/docs/redis/features/restapi) for 24-hour script links and rate limits across instances. The app returns 503 for these features when Redis is unavailable or unconfigured. Local development can run without Redis using a temporary script store and in-memory rate limits. On non-Vercel hosts, set `SUDOSTART_TRUST_PROXY=true` only when a trusted reverse proxy overwrites `X-Forwarded-For`; otherwise requests share one conservative rate-limit identity.
 
+   To enable the optional feedback form, follow [Feedback email setup](docs/feedback-email.md) and add the three public EmailJS settings from `.env.example`.
+
 4. **Run the development server**
    ```bash
    npm run dev

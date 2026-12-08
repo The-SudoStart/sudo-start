@@ -5,6 +5,7 @@ import { ThemeProvider } from "@/lib/theme-context";
 import { ToastProvider } from "@/lib/toast-context";
 import { Toaster } from "@/components/toaster";
 import { CardSpotlight } from "@/components/card-spotlight";
+import { Feedback } from "@/components/feedback";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -72,6 +73,7 @@ export default function RootLayout({
             <main id="main-content" className="min-h-screen">
               {children}
             </main>
+            <Feedback />
             <Toaster position="bottom-right" />
             <CardSpotlight />
           </ToastProvider>
