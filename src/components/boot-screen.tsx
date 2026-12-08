@@ -9,6 +9,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { BrandMark } from '@/components/brand-mark';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { Feedback } from '@/components/feedback';
 import { FloatingTools } from '@/components/floating-tools';
 import { HeroDemo } from '@/components/hero-demo';
 import { LogoMarquee } from '@/components/logo-marquee';
@@ -54,6 +55,7 @@ export function BootScreen() {
           <Link href="/how-it-works" className="transition-colors hover:text-foreground">How it works</Link>
           <a href="https://github.com/The-SudoStart/sudo-start" target="_blank" rel="noreferrer" className="hidden transition-colors hover:text-foreground sm:inline">GitHub</a>
           <ThemeToggle />
+          <Feedback />
         </nav>
       </header>
 

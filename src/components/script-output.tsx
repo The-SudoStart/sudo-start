@@ -18,6 +18,7 @@ import { sudoNight, sudoNightLineNumbers } from '@/lib/syntax-theme';
 import { useToast } from '@/hooks/use-toast';
 import { ScriptExplanation } from './script-explanation';
 import { RootAccessBadge } from './root-access-badge';
+import { Feedback } from './feedback';
 import { copyToClipboard } from '@/lib/utils';
 
 type Tab = 'script' | 'brewfile' | 'curl';
@@ -68,6 +69,7 @@ export function ScriptOutput() {
   };
 
   const handleGenerateCurlUrl = async () => {
+    setActiveTab('curl');
     setCurlLoading(true);
     setCurlError(null);
     try {
@@ -79,8 +81,7 @@ export function ScriptOutput() {
       const data = await res.json().catch(() => null) as { id?: unknown; error?: unknown } | null;
       if (!res.ok) {
         if (res.status === 429) {
-          toast.error('Rate limit reached, please wait');
-          throw new Error('Rate limit');
+          throw new Error('Rate limit reached. Please wait a minute and try again.');
         }
         throw new Error(typeof data?.error === 'string' ? data.error : `Request failed (${res.status})`);
       }
@@ -92,13 +93,11 @@ export function ScriptOutput() {
       setActiveTab('curl');
       toast.success('Shareable URL created (expires in 24h)');
     } catch (error) {
-      if ((error as Error).message !== 'Rate limit') {
-        const message = error instanceof Error && error.message
-          ? error.message
-          : 'Could not connect to create the share link. Please try again.';
-        setCurlError(message);
-        toast.error(message);
-      }
+      const message = error instanceof Error && error.message
+        ? error.message
+        : 'Could not connect to create the share link. Please try again.';
+      setCurlError(message);
+      toast.error(message);
     } finally {
       setCurlLoading(false);
     }
@@ -125,6 +124,7 @@ export function ScriptOutput() {
   return (
     <div className="relative min-h-screen px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
       <div className="mx-auto w-full max-w-6xl space-y-5 sm:space-y-7">
+        <div className="flex justify-end"><Feedback /></div>
         {/* Header */}
         <div className="flex flex-col gap-5 border-b border-border pb-5 sm:flex-row sm:items-start sm:justify-between sm:pb-6">
           <div className="min-w-0">
@@ -353,6 +353,8 @@ export function ScriptOutput() {
               </p>
             </div>
 
+            {curlError && <p role="alert" className="text-sm text-destructive">{curlError}</p>}
+
             {!curlUrl ? (
               <div className="space-y-4">
                 <div className="p-4 rounded-lg bg-muted/50 border border-border font-mono text-sm text-muted-foreground space-y-2">
@@ -371,7 +373,6 @@ export function ScriptOutput() {
                 >
                   {curlLoading ? <><RefreshCw className="w-4 h-4 animate-spin" /> Generating...</> : <><Link2 className="w-4 h-4" /> Generate Curl URL</>}
                 </button>
-                {curlError && <p className="text-sm text-destructive">{curlError}</p>}
               </div>
             ) : (
               <div className="space-y-4">

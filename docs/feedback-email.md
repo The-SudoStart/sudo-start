@@ -1,6 +1,6 @@
 # Feedback by email
 
-SudoStart has a “Send feedback” button in the footer on every page. Visitors submit a type, message, and optional reply email without leaving the app. The browser sends the form directly to EmailJS; there is no new server endpoint, Redis requirement, or email password in the app.
+SudoStart has a “Send feedback” button at the top right of the landing page, catalogue, script review, and setup guide. Visitors submit a type, message, and optional reply email without leaving the app. The browser sends the form directly to EmailJS; there is no new server endpoint, Redis requirement, or email password in the app.
 
 ## Free account setup
 

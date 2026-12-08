@@ -63,12 +63,10 @@ export function Feedback() {
 
   return (
     <>
-      <footer className="relative border-t border-border px-4 py-5 text-center">
-        <button type="button" onClick={open} aria-haspopup="dialog"
-          className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary">
-          <MessageSquare className="h-4 w-4" aria-hidden="true" /> Send feedback
+        <button type="button" onClick={open} aria-haspopup="dialog" aria-label="Send feedback" title="Send feedback"
+          className="inline-flex min-h-9 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-border bg-background px-2.5 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary">
+          <MessageSquare className="h-4 w-4" aria-hidden="true" /> <span className="hidden lg:inline">Send feedback</span>
         </button>
-      </footer>
       <dialog ref={dialog} aria-labelledby="feedback-title" aria-describedby="feedback-description"
         onCancel={event => { if (sendingRef.current) event.preventDefault(); }}
         className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-lg overflow-y-auto rounded-2xl border border-border bg-card p-6 text-foreground shadow-xl backdrop:bg-black/60">

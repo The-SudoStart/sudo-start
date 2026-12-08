@@ -5,6 +5,7 @@ import { useTheme } from '@/lib/theme-context';
 import { MessageSquare, ShoppingCart, Search, Layers, Upload, Download as DownloadIcon, Sun, Moon, MoreHorizontal, Monitor, Apple, ChevronDown } from 'lucide-react';
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { BrandMark } from './brand-mark';
+import { Feedback } from './feedback';
 import { BucketModal } from './bucket-modal';
 import { SearchBar } from './search-bar';
 import { PresetsModal } from './presets-modal';
@@ -176,7 +177,7 @@ export function Navbar() {
 
       <nav className="fixed top-0 left-0 right-0 z-50 bg-background/95 backdrop-blur-sm border-b border-border">
         <div className="max-w-7xl mx-auto px-6 py-3">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             {/* Logo */}
             <button
               type="button"
@@ -255,7 +256,7 @@ export function Navbar() {
             </button>
 
             {/* Actions */}
-            <div className="flex items-center gap-2">
+            <div className="ml-auto flex items-center gap-2">
               {/* Search (mobile) */}
               <button
                 type="button"
@@ -374,12 +375,13 @@ export function Navbar() {
                 <MessageSquare className="w-4 h-4 text-root" />
                 <span className="hidden sm:inline">Root AI</span>
               </button>
+              <Feedback />
             </div>
           </div>
         </div>
       </nav>
 
-      <div className="h-[60px]" />
+      <div className="h-[108px] sm:h-[60px]" />
     </>
   );
 }
