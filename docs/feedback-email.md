@@ -43,4 +43,6 @@ Only the feedback type, message, optional email, and current pathname are includ
 
 Run `pnpm test tests/feedback.spec.ts`, `pnpm lint`, and `pnpm exec tsc --noEmit`. The tests use controlled fetch responses to verify validation, serialization, failure handling, and no automatic retries. They do not establish live inbox delivery. Perform step 8 after configuring your own account to verify that final connection.
 
+For browser regressions, run `pnpm exec playwright install --no-shell chromium` once, then `pnpm test:browser`. The browser suite checks numeric typing, Ctrl/Cmd+Enter draft preservation, Escape dismissal, and category/navbar separation across mobile and desktop widths. It uses an isolated browser context and blocks EmailJS delivery requests. CI installs Chromium and runs this suite automatically. If no app is running, the test server starts with dummy EmailJS public settings.
+
 Provider contract: https://www.emailjs.com/docs/rest-api/send/

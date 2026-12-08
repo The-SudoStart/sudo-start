@@ -17,6 +17,23 @@ export function Navbar() {
   const { os, bucket, toggleChat, exportBucket, importBucket, setCurrentStep, generatedScript, setOS } = useStore();
   const { theme, toggleTheme } = useTheme();
   const { toast } = useToast();
+  const navbarRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const navbar = navbarRef.current;
+    const catalog = navbar?.parentElement;
+    if (!navbar || !catalog) return;
+    const updateHeight = () => {
+      catalog.style.setProperty('--catalog-navbar-height', `${navbar.getBoundingClientRect().height}px`);
+    };
+    updateHeight();
+    const observer = new ResizeObserver(updateHeight);
+    observer.observe(navbar);
+    return () => {
+      observer.disconnect();
+      catalog.style.removeProperty('--catalog-navbar-height');
+    };
+  }, []);
   const [isBucketOpen, setIsBucketOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isPresetsOpen, setIsPresetsOpen] = useState(false);
@@ -175,8 +192,8 @@ export function Navbar() {
         aria-label="Import presets file"
       />
 
-      <nav className="fixed top-0 left-0 right-0 z-50 bg-background/95 backdrop-blur-sm border-b border-border">
-        <div className="max-w-7xl mx-auto px-6 py-3">
+      <nav ref={navbarRef} className="fixed top-0 left-0 right-0 z-50 bg-background/95 backdrop-blur-sm border-b border-border">
+        <div className="max-w-7xl mx-auto px-3 py-3 sm:px-6">
           <div className="flex flex-wrap items-center gap-3">
             {/* Logo */}
             <button
@@ -256,7 +273,7 @@ export function Navbar() {
             </button>
 
             {/* Actions */}
-            <div className="ml-auto flex items-center gap-2">
+            <div className="ml-auto flex items-center gap-1 sm:gap-2">
               {/* Search (mobile) */}
               <button
                 type="button"
@@ -381,7 +398,7 @@ export function Navbar() {
         </div>
       </nav>
 
-      <div className="h-[108px] sm:h-[60px]" />
+      <div className="h-[var(--catalog-navbar-height)]" />
     </>
   );
 }
