@@ -39,6 +39,12 @@ jobs:
       - name: Run regression tests
         run: pnpm test
 
+      - name: Install browser for regression tests
+        run: pnpm exec playwright install --with-deps --no-shell chromium
+
+      - name: Run browser regression tests
+        run: pnpm test:browser
+
   build:
     name: Build
     runs-on: ubuntu-latest

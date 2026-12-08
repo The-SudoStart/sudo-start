@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 
 type Theme = 'dark' | 'light';
@@ -14,26 +14,35 @@ interface ThemeContextValue {
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
-  theme: 'dark',
+  theme: 'light',
   toggleTheme: () => {},
 });
 
+const subscribeToHydration = () => () => {};
+const getClientSnapshot = () => true;
+const getServerSnapshot = () => false;
+
+function getPreferredTheme(): Theme {
+  try {
+    const stored = window.localStorage.getItem('sudostart-theme');
+    if (stored === 'light' || stored === 'dark') return stored;
+  } catch { /* Storage may be blocked; use the system preference instead. */ }
+  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<Theme>(() => {
-    if (typeof window !== 'undefined') {
-      const stored = localStorage.getItem('sudostart-theme') as Theme | null;
-      if (stored === 'light' || stored === 'dark') return stored;
-      // Respect the OS preference, defaulting to the clean light theme.
-      return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-    }
-    return 'light';
-  });
+  // React uses the server snapshot during hydration, then reads the browser's
+  // preference. Every theme consumer therefore starts with identical markup.
+  const hydrated = useSyncExternalStore(subscribeToHydration, getClientSnapshot, getServerSnapshot);
+  const [selectedTheme, setTheme] = useState<Theme | null>(null);
+  const theme: Theme = selectedTheme ?? (hydrated ? getPreferredTheme() : 'light');
 
   useEffect(() => {
+    if (!hydrated) return;
     const root = document.documentElement;
     root.setAttribute('data-theme', theme);
-    localStorage.setItem('sudostart-theme', theme);
-  }, [theme]);
+    try { localStorage.setItem('sudostart-theme', theme); } catch { /* The toggle still works without storage. */ }
+  }, [theme, hydrated]);
 
   const toggleTheme = (origin?: ToggleOrigin) => {
     const next: Theme = theme === 'dark' ? 'light' : 'dark';

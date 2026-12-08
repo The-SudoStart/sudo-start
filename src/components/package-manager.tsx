@@ -105,7 +105,7 @@ export function PackageManager() {
   const activeMeta = getCategoryMeta(selectedCategory);
 
   return (
-    <div className="min-h-screen relative">
+    <div className="min-h-screen relative [--catalog-navbar-height:108px] sm:[--catalog-navbar-height:60px]">
       <Navbar />
 
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
@@ -148,7 +148,7 @@ export function PackageManager() {
         <DependencyPanel bucket={bucket} os={os} />
 
         {/* Category filters */}
-        <div className="sticky top-[68px] z-30 -mx-4 border-b border-border/60 bg-background/85 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+        <div role="region" aria-label="Tool categories" className="sticky top-[calc(var(--catalog-navbar-height)+8px)] z-30 -mx-4 border-b border-border/60 bg-background/85 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
           <div className="flex flex-wrap gap-2">
             {categories.map((cat, index) => {
               const meta = getCategoryMeta(cat);

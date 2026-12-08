@@ -15,6 +15,7 @@ import {
 import { BrandMark } from '@/components/brand-mark';
 import { ProductShot } from '@/components/product-shot';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { Feedback } from '@/components/feedback';
 
 export const metadata: Metadata = {
   title: 'How SudoStart Works',
@@ -42,6 +43,7 @@ export default function HowItWorksPage() {
             <Link href="/" className="transition-colors hover:text-foreground">Build a setup</Link>
             <a href="https://github.com/The-SudoStart/sudo-start" target="_blank" rel="noreferrer" className="hidden transition-colors hover:text-foreground sm:inline">GitHub</a>
             <ThemeToggle />
+            <Feedback />
           </nav>
         </div>
       </header>
