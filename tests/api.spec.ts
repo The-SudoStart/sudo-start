@@ -50,6 +50,63 @@ test('shared-script POST and GET use the same expiring Redis key', async () => {
   }
 });
 
+test('stateless script-share works in production without Redis and serves raw script to curl', async () => {
+  const oldEnv = process.env.NODE_ENV;
+  const oldUrl = process.env.UPSTASH_REDIS_REST_URL;
+  const oldToken = process.env.UPSTASH_REDIS_REST_TOKEN;
+  (process.env as Record<string, string | undefined>).NODE_ENV = 'production';
+  delete process.env.UPSTASH_REDIS_REST_URL;
+  delete process.env.UPSTASH_REDIS_REST_TOKEN;
+  try {
+    const post = await shareScript(new NextRequest('http://localhost/api/script-share', {
+      method: 'POST',
+      body: JSON.stringify({
+        script: '#!/bin/bash\nignored',
+        os: 'linux',
+        packages: ['Git', 'typescript'],
+        selection: {
+          os: 'linux',
+          shell: 'bash',
+          items: [
+            { id: 'git', v: 'latest' },
+            { id: 'npm-typescript', v: '5.7.2' },
+          ],
+        },
+      }),
+    }));
+    expect(post.status).toBe(200);
+    const { token, mode } = await post.json();
+    expect(mode).toBe('stateless');
+    expect(typeof token).toBe('string');
+
+    const get = await readScript(new NextRequest(`http://localhost/api/script-share?s=${token}`, {
+      headers: { 'user-agent': 'curl/8.5.0' },
+    }));
+    expect(get.status).toBe(200);
+    expect(get.headers.get('content-type')).toContain('text/plain');
+    const body = await get.text();
+    expect(body).toContain('#!/bin/bash');
+    expect(body).toContain('npm install -g typescript');
+
+    const badPost = await shareScript(new NextRequest('http://localhost/api/script-share', {
+      method: 'POST',
+      body: JSON.stringify({
+        selection: { os: 'linux', shell: 'bash', items: [{ id: 'evil;rm -rf /' }] },
+      }),
+    }));
+    expect(badPost.status).toBe(400);
+
+    const badGet = await readScript(new NextRequest('http://localhost/api/script-share?s=invalid!token'));
+    expect(badGet.status).toBe(400);
+  } finally {
+    (process.env as Record<string, string | undefined>).NODE_ENV = oldEnv;
+    if (oldUrl === undefined) delete process.env.UPSTASH_REDIS_REST_URL;
+    else process.env.UPSTASH_REDIS_REST_URL = oldUrl;
+    if (oldToken === undefined) delete process.env.UPSTASH_REDIS_REST_TOKEN;
+    else process.env.UPSTASH_REDIS_REST_TOKEN = oldToken;
+  }
+});
+
 test('chat rejects malformed messages before calling the AI provider', async () => {
   const response = await chat(new NextRequest('http://localhost/api/chat', {
     method: 'POST',

@@ -184,13 +184,18 @@ if count == 1 then redis.call('PEXPIRE', KEYS[1], ARGV[1]) end
 return {count, redis.call('PTTL', KEYS[1])}
 `;
 
+let warnedMissingRedisRateLimit = false;
+
 export async function enforceRateLimit(
   identifier: string,
   maxRequests: number,
   windowMs: number
 ): Promise<{ allowed: boolean; remaining: number; resetTime: number }> {
   if (!hasSharedRedis()) {
-    if (process.env.NODE_ENV === 'production') throw new Error('Shared Redis is required for production rate limiting');
+    if (process.env.NODE_ENV === 'production' && !warnedMissingRedisRateLimit) {
+      warnedMissingRedisRateLimit = true;
+      console.warn('Shared Redis is not configured; falling back to per-instance in-memory rate limiting.');
+    }
     return checkRateLimit(identifier, maxRequests, windowMs);
   }
   const [count, ttl] = await redisCommand<[number, number]>(

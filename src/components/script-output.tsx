@@ -76,22 +76,39 @@ export function ScriptOutput() {
       const res = await fetch('/api/script-share', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ script, os, packages: bucket.map((p) => p.name) }),
+        body: JSON.stringify({
+          script,
+          os,
+          packages: bucket.map((p) => p.name),
+          selection: {
+            os: os ?? 'linux',
+            shell: shell ?? 'bash',
+            items: bucket.map((p) => ({
+              id: p.id,
+              v: p.selectedVersion,
+              n: p.versionNote,
+            })),
+          },
+        }),
       });
-      const data = await res.json().catch(() => null) as { id?: unknown; error?: unknown } | null;
+      const data = await res.json().catch(() => null) as { id?: unknown; token?: unknown; error?: unknown } | null;
       if (!res.ok) {
         if (res.status === 429) {
           throw new Error('Rate limit reached. Please wait a minute and try again.');
         }
         throw new Error(typeof data?.error === 'string' ? data.error : `Request failed (${res.status})`);
       }
-      if (typeof data?.id !== 'string' || !/^[a-z0-9]{10}$/.test(data.id)) {
+      if (typeof data?.id === 'string' && /^[a-z0-9]{10}$/.test(data.id)) {
+        setCurlUrl(`${window.location.origin}/api/script-share?id=${data.id}`);
+        setActiveTab('curl');
+        toast.success('Shareable URL created (expires in 24h)');
+      } else if (typeof data?.token === 'string' && /^[A-Za-z0-9_-]{1,8192}$/.test(data.token)) {
+        setCurlUrl(`${window.location.origin}/api/script-share?s=${data.token}`);
+        setActiveTab('curl');
+        toast.success('Shareable URL created');
+      } else {
         throw new Error('The server returned an invalid share link. Please try again.');
       }
-      const { id } = data;
-      setCurlUrl(`${window.location.origin}/api/script-share?id=${id}`);
-      setActiveTab('curl');
-      toast.success('Shareable URL created (expires in 24h)');
     } catch (error) {
       const message = error instanceof Error && error.message
         ? error.message
@@ -379,7 +396,7 @@ export function ScriptOutput() {
                 <div className="p-1 rounded-lg border border-primary/40 bg-primary/5">
                   <div className="flex items-center gap-2 px-3 py-2 border-b border-primary/20 text-xs text-muted-foreground font-mono">
                     <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
-                    URL active — expires in 24h
+                    {curlUrl.includes('?s=') ? 'URL active — stateless link' : 'URL active — expires in 24h'}
                     <button onClick={handleGenerateCurlUrl} disabled={curlLoading}
                       className="ml-auto flex items-center gap-1 hover:text-foreground transition-colors">
                       <RefreshCw className={`w-3 h-3 ${curlLoading ? 'animate-spin' : ''}`} />

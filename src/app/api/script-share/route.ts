@@ -6,6 +6,8 @@ import os from 'os';
 import { enforceRateLimit, getClientIP, isValidScriptId } from '@/lib/security';
 import { hasSharedRedis, redisCommand } from '@/lib/redis-rest';
 import { isBoundedString, isRecord, readJsonBody, RequestValidationError } from '@/lib/request-validation';
+import { generateScript } from '@/lib/script-generator';
+import { decodeStatelessShare, encodeStatelessShare, parseSelection } from '@/lib/script-share';
 
 const STORE_DIR = process.env.SUDOSTART_STORE_DIR
   || path.join(os.tmpdir(), 'sudostart-scripts');
@@ -128,7 +130,22 @@ export async function POST(request: NextRequest) {
 
     const body = await readJsonBody(request, 1100 * 1024);
     if (!isRecord(body)) throw new RequestValidationError('Invalid request body');
-    const { script, os: osName, packages } = body;
+    const { script, os: osName, packages, selection } = body;
+
+    const rateLimitHeaders = {
+      'X-RateLimit-Limit': String(RATE_LIMIT_POST_MAX),
+      'X-RateLimit-Remaining': String(rateLimit.remaining),
+      'X-RateLimit-Reset': String(Math.ceil(rateLimit.resetTime / 1000)),
+    };
+
+    if (!hasSharedRedis() && selection !== undefined) {
+      const parsed = parseSelection(selection);
+      if (!parsed) {
+        return NextResponse.json({ error: 'Invalid script selection' }, { status: 400 });
+      }
+      const token = encodeStatelessShare(parsed.payload);
+      return NextResponse.json({ token, mode: 'stateless' }, { headers: rateLimitHeaders });
+    }
     
     // SECURITY: Validate script is a string and has reasonable length
     if (!isBoundedString(script, 1024 * 1024) || !script) {
@@ -150,13 +167,7 @@ export async function POST(request: NextRequest) {
       meta: { os: typeof osName === 'string' ? osName : 'unknown', packages: packages ?? [] },
     });
 
-    return NextResponse.json({ id }, {
-      headers: {
-        'X-RateLimit-Limit': String(RATE_LIMIT_POST_MAX),
-        'X-RateLimit-Remaining': String(rateLimit.remaining),
-        'X-RateLimit-Reset': String(Math.ceil(rateLimit.resetTime / 1000)),
-      }
-    });
+    return NextResponse.json({ id }, { headers: rateLimitHeaders });
   } catch (err) {
     if (err instanceof RequestValidationError) {
       return NextResponse.json({ error: err.message }, { status: err.status });
@@ -199,22 +210,39 @@ export async function GET(request: NextRequest) {
   }
 
   const { searchParams } = new URL(request.url);
+  const token = searchParams.get('s');
   const id = searchParams.get('id');
 
-  if (!id) {
-    return NextResponse.json({ error: 'Missing id' }, { status: 400 });
-  }
+  let entry: ScriptEntry | null = null;
 
-  // SECURITY: Validate ID format before reading
-  if (!isValidScriptId(id)) {
-    return NextResponse.json({ error: 'Invalid id format' }, { status: 400 });
-  }
+  if (token !== null) {
+    const decoded = decodeStatelessShare(token);
+    if (!decoded) {
+      return NextResponse.json({ error: 'Invalid share link' }, { status: 400 });
+    }
+    entry = {
+      script: generateScript(decoded.os, decoded.shell, decoded.packages),
+      createdAt: Date.now(),
+      meta: {
+        os: decoded.os,
+        packages: decoded.packages.map((pkg) => pkg.name),
+      },
+    };
+  } else {
+    if (!id) {
+      return NextResponse.json({ error: 'Missing id' }, { status: 400 });
+    }
 
-  let entry;
-  try {
-    entry = await readEntry(id);
-  } catch {
-    return NextResponse.json({ error: 'Script storage unavailable' }, { status: 503 });
+    // SECURITY: Validate ID format before reading
+    if (!isValidScriptId(id)) {
+      return NextResponse.json({ error: 'Invalid id format' }, { status: 400 });
+    }
+
+    try {
+      entry = await readEntry(id);
+    } catch {
+      return NextResponse.json({ error: 'Script storage unavailable' }, { status: 503 });
+    }
   }
   if (!entry) {
     const ua = request.headers.get('user-agent') ?? '';
